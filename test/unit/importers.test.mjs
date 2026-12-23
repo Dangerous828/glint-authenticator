@@ -26,6 +26,23 @@ test('otpauth lines found anywhere in free text', async () => {
   assert.match(r.errors[0], /invalid_secret/);
 });
 
+test('otpauth URI with an unencoded space in the label (CokePlus CMS style)', async () => {
+  const uri = `otpauth://totp/CokePlus CMS:kentonnie%40cherrypicks.com?secret=${S3}&issuer=CokePlus+CMS&algorithm=SHA1&digits=6&period=30`;
+  const r = await importFromText(uri);
+  assert.equal(r.errors.length, 0);
+  assert.equal(r.accounts.length, 1);
+  assert.equal(r.accounts[0].issuer, 'CokePlus CMS');
+  assert.equal(r.accounts[0].label, 'kentonnie@cherrypicks.com');
+  assert.equal(r.accounts[0].secret, S3);
+});
+
+test('a space in the label does not swallow the text after the URI', async () => {
+  const r = await importFromText(`scan this otpauth://totp/My Site:me?secret=${S1}&period=30 then click continue`);
+  assert.equal(r.accounts.length, 1);
+  assert.equal(r.accounts[0].issuer, 'My Site');
+  assert.equal(r.accounts[0].secret, S1);
+});
+
 test('migration URIs (also several in one text)', async () => {
   const accs = [
     normalizeAccount({ issuer: 'A', label: 'one', secret: S1 }),

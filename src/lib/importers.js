@@ -7,7 +7,11 @@ import { dedupeKey, newId, normalizeAccount, parseOtpauthUri } from './account.j
 import { decryptJson } from './crypto-box.js';
 import { parseMigrationUri } from './migration.js';
 
-const OTPAUTH_RE = /otpauth:\/\/[^\s"'<>]+/gi;
+// Some services emit otpauth URIs with an unencoded space in the label
+// (e.g. "otpauth://totp/Acme Corp:me@x.com?secret=..."). A single space is
+// part of the URI only while a query is still ahead in the same token; once
+// "?" is behind us, or the next token is another otpauth URI, it ends it.
+const OTPAUTH_RE = /otpauth:\/\/(?:[^\s"'<>]| (?=(?!otpauth:)[^\s"'<>]*\?))+/gi;
 const MIGRATION_RE = /otpauth-migration:\/\/[^\s"'<>]+/gi;
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
